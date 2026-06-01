@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#1a56db"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Gestión Gerencial</title>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{
+  height:100%;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:#f0f4ff;
+  color:#1e293b;
+  font-size:16px;
+  line-height:1.5;
+  overflow:hidden;
+}
+
+/* ===== APP SHELL ===== */
+#app{display:flex;flex-direction:column;height:100svh;height:100vh;max-width:480px;margin:0 auto;background:#fff;position:relative;box-shadow:0 0 40px rgba(0,0,0,.12)}
+
+/* ===== TOPBAR ===== */
+.topbar{
+  background:linear-gradient(135deg,#1a56db 0%,#1e40af 100%);
+  color:#fff;
+  padding:env(safe-area-inset-top,0) 0 0;
+  flex-shrink:0;
+  position:relative;
+  z-index:10;
+}
+.topbar-inner{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 14px;
+  gap:10px;
+}
+.topbar-title{font-size:17px;font-weight:700;letter-spacing:-.3px;flex:1}
+.topbar-sub{font-size:12px;opacity:.75;margin-top:1px}
+.topbar-badge{
+  background:rgba(255,255,255,.18);
+  border-radius:20px;
+  padding:5px 12px;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+}
+
+/* ===== WEEK SELECTOR (top strip) ===== */
+.week-strip{
+  display:flex;gap:6px;padding:10px 14px 12px;
+  overflow-x:auto;scrollbar-width:none;
+}
+.week-strip::-webkit-scrollbar{display:none}
+.week-chip{
+  flex-shrink:0;
+  padding:7px 18px;
+  border-radius:20px;
+  border:1.5px solid rgba(255,255,255,.3);
+  background:transparent;
+  color:rgba(255,255,255,.8);
+  font-size:13px;font-weight:600;
+  cursor:pointer;
+  transition:all .15s;
+  font-family:inherit;
+}
+.week-chip.active{background:#fff;color:#1a56db;border-color:#fff}
+
+/* ===== SCROLL AREA ===== */
+.scroll-area{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:90px;
+}
+
+/* ===== PANELS ===== */
+.panel{display:none;padding:16px 14px;flex-direction:column;gap:14px;animation:fadeUp .2s ease}
+.panel.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== CARDS ===== */
+.card{
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 1px 6px rgba(0,0,0,.05);
+}
+.card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px 10px;
+  border-bottom:1px solid #f1f5f9;
+}
+.card-header-title{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:700;
+  color:#64748b;text-transform:uppercase;letter-spacing:.05em;
+}
+.card-header-title .icon{font-size:16px}
+.card-body{padding:14px 16px}
+
+/* ===== STAT STRIP ===== */
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px}
+.stat-item{
+  background:#fff;border:1px solid #e2e8f0;border-radius:12px;
+  padding:12px 6px;text-align:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.04);
+}
+.stat-item .sv{font-size:22px;font-weight:700;line-height:1;color:#1e293b}
+.stat-item .sl{font-size:10px;color:#94a3b8;margin-top:3px;font-weight:500}
+.stat-item.c .sv{color:#16a34a}
+.stat-item.p .sv{color:#1a56db}
+.stat-item.w .sv{color:#d97706}
+
+/* ===== FORM ELEMENTS ===== */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:13px;font-weight:600;color:#475569}
+.field input,.field select,.field textarea{
+  width:100%;
+  padding:13px 14px;
+  border:1.5px solid #e2e8f0;
+  border-radius:12px;
+  background:#f8fafc;
+  color:#1e293b;
+  font-family:inherit;
+  font-size:16px;
+  transition:border-color .15s,box-shadow .15s;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  outline:none;
+  border-color:#1a56db;
+  background:#fff;
+  box-shadow:0 0 0 3px rgba(26,86,219,.1);
+}
+.field textarea{resize:none;min-height:80px;line-height:1.6}
+.field select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  padding-right:40px;
+}
+
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:14px 20px;
+  border-radius:12px;
+  border:none;
+  font-family:inherit;font-size:15px;font-weight:600;
+  cursor:pointer;
+  transition:all .15s;
+  -webkit-appearance:none;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#1a56db;color:#fff;width:100%}
+.btn-primary:active{background:#1e40af}
+.btn-success{background:#16a34a;color:#fff}
+.btn-success:active{background:#15803d}
+.btn-outline{background:#fff;color:#1a56db;border:1.5px solid #1a56db}
+.btn-ghost{background:#f1f5f9;color:#475569;font-size:14px;padding:10px 16px}
+.btn-ghost:active{background:#e2e8f0}
+.btn-danger-ghost{background:#fff5f5;color:#dc2626;border:1.5px solid #fecaca;font-size:13px;padding:10px 16px}
+.btn-icon{
+  width:40px;height:40px;padding:0;
+  border-radius:10px;
+  background:#f1f5f9;
+  color:#64748b;
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+  transition:all .15s;
+  touch-action:manipulation;
+}
+.btn-icon:active{background:#e2e8f0;transform:scale(.95)}
+.btn-icon.danger:active{background:#fee2e2;color:#dc2626}
+
+/* ===== ACTIVITY ITEMS ===== */
+.act-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:13px 0;
+  border-bottom:1px solid #f1f5f9;
+}
+.act-item:last-child{border-bottom:none}
+.act-icon{
+  width:36px;height:36px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;flex-shrink:0;margin-top:1px;
+}
+.act-icon.completado{background:#dcfce7}
+.act-icon.en-progreso{background:#dbeafe}
+.act-icon.pendiente{background:#fef3c7}
+.act-body{flex:1;min-width:0}
+.act-title{font-size:15px;font-weight:600;color:#1e293b;margin-bottom:4px}
+.act-obs{font-size:13px;color:#64748b;line-height:1.4;margin-bottom:5px}
+.act-chips{display:flex;flex-wrap:wrap;gap:5px}
+
+/* ===== CHIPS ===== */
+.chip{
+  display:inline-flex;align-items:center;
+  font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;
+  letter-spacing:.02em;
+}
+.chip-blue{background:#dbeafe;color:#1e40af}
+.chip-green{background:#dcfce7;color:#15803d}
+.chip-yellow{background:#fef3c7;color:#92400e}
+.chip-red{background:#fee2e2;color:#dc2626}
+.chip-gray{background:#f1f5f9;color:#475569}
+.chip-purple{background:#ede9fe;color:#6d28d9}
+.chip-teal{background:#ccfbf1;color:#0f766e}
+
+/* ===== TASK ITEMS ===== */
+.task-item{
+  display:flex;align-items:flex-start;gap:13px;
+  padding:13px 0;
+  border-bottom:1px solid #f1f5f9;
+}
+.task-item:last-child{border-bottom:none}
+.task-item.done .task-name{text-decoration:line-through;color:#94a3b8}
+.task-item.done{opacity:.65}
+.task-check{
+  width:24px;height:24px;flex-shrink:0;
+  border:2px solid #cbd5e1;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;margin-top:2px;
+  transition:all .15s;touch-action:manipulation;
+  background:#fff;
+}
+.task-check.checked{background:#16a34a;border-color:#16a34a}
+.task-check svg{display:none}
+.task-check.checked svg{display:block}
+.task-name{font-size:15px;font-weight:600;color:#1e293b;margin-bottom:4px}
+.task-notes{font-size:13px;color:#64748b;margin-bottom:5px}
+.task-meta{display:flex;flex-wrap:wrap;gap:5px}
+.task-body{flex:1;min-width:0}
+
+/* ===== REVIEW CARDS ===== */
+.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 16px}
+.review-unit{
+  background:#f8fafc;border:1.5px solid #e2e8f0;
+  border-radius:14px;padding:14px 12px;text-align:center;
+  transition:border-color .15s;
+}
+.review-unit:focus-within{border-color:#1a56db;background:#fff}
+.review-unit .ru-name{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.review-unit input{
+  width:70px;font-size:30px;font-weight:700;
+  text-align:center;border:none;background:transparent;
+  color:#1e293b;font-family:inherit;padding:0;
+  -moz-appearance:textfield;
+}
+.review-unit input::-webkit-outer-spin-button,
+.review-unit input::-webkit-inner-spin-button{-webkit-appearance:none}
+.review-unit input:focus{outline:none}
+.review-unit .ru-stars{font-size:14px;color:#f59e0b;margin-top:4px;letter-spacing:2px}
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav{
+  position:absolute;bottom:0;left:0;right:0;
+  background:#fff;
+  border-top:1px solid #e2e8f0;
+  display:flex;
+  padding-bottom:env(safe-area-inset-bottom,0);
+  z-index:20;
+  box-shadow:0 -4px 20px rgba(0,0,0,.06);
+}
+.nav-tab{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;padding:9px 4px;
+  border:none;background:none;cursor:pointer;
+  color:#94a3b8;
+  font-family:inherit;font-size:10px;font-weight:600;
+  letter-spacing:.02em;
+  transition:color .15s;
+  touch-action:manipulation;
+  position:relative;
+}
+.nav-tab .nav-icon{font-size:22px;line-height:1;transition:transform .15s}
+.nav-tab.active{color:#1a56db}
+.nav-tab.active .nav-icon{transform:translateY(-2px)}
+.nav-tab .nav-dot{
+  position:absolute;top:7px;right:calc(50% - 18px);
+  width:7px;height:7px;border-radius:50%;
+  background:#ef4444;
+  display:none;
+  border:1.5px solid #fff;
+}
+.nav-tab .nav-dot.show{display:block}
+
+/* ===== EMPTY STATE ===== */
+.empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:36px 20px;
+  color:#94a3b8;text-align:center;
+}
+.empty .e-icon{font-size:42px;opacity:.4}
+.empty .e-text{font-size:14px;font-weight:500}
+.empty .e-sub{font-size:13px;opacity:.7}
+
+/* ===== PROGRESS BAR ===== */
+.progress-wrap{background:#f1f5f9;border-radius:20px;height:10px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#1a56db,#22d3ee);border-radius:20px;transition:width .5s ease}
+.progress-label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#475569;margin-bottom:8px}
+
+/* ===== CANVAS ===== */
+#report-canvas{width:100%;border-radius:12px;display:block;border:1px solid #e2e8f0}
+
+/* ===== FAB ===== */
+.fab{
+  position:fixed;
+  bottom:80px;right:18px;
+  width:56px;height:56px;
+  background:#1a56db;color:#fff;
+  border:none;border-radius:50%;
+  font-size:26px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(26,86,219,.4);
+  z-index:30;
+  touch-action:manipulation;
+  transition:transform .15s,box-shadow .15s;
+}
+.fab:active{transform:scale(.93);box-shadow:0 2px 8px rgba(26,86,219,.3)}
+
+/* ===== BOTTOM SHEET ===== */
+.sheet-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);
+  z-index:100;
+  display:none;
+  align-items:flex-end;
+  backdrop-filter:blur(3px);
+}
+.sheet-overlay.open{display:flex}
+.sheet{
+  background:#fff;
+  border-radius:24px 24px 0 0;
+  padding:0 0 env(safe-area-inset-bottom,16px);
+  width:100%;max-width:480px;margin:0 auto;
+  max-height:92vh;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  animation:sheetUp .25s ease;
+}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{
+  width:40px;height:4px;background:#e2e8f0;border-radius:2px;
+  margin:12px auto 0;
+}
+.sheet-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 12px;
+  border-bottom:1px solid #f1f5f9;
+}
+.sheet-title{font-size:17px;font-weight:700;color:#1e293b}
+.sheet-body{padding:16px 20px}
+.sheet-footer{padding:12px 20px 8px;display:flex;gap:10px;border-top:1px solid #f1f5f9}
+
+/* ===== TOAST ===== */
+#toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);
+  background:#1e293b;color:#fff;
+  padding:11px 20px;border-radius:12px;
+  font-size:14px;font-weight:600;
+  z-index:999;
+  transition:transform .3s ease;
+  white-space:nowrap;max-width:calc(100vw - 32px);
+  box-shadow:0 4px 20px rgba(0,0,0,.2);
+  display:flex;align-items:center;gap:8px;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.success{background:#15803d}
+#toast.error{background:#dc2626}
+
+/* ===== SECTION HEADING ===== */
+.section-title{
+  font-size:11px;font-weight:700;color:#94a3b8;
+  text-transform:uppercase;letter-spacing:.08em;
+  padding:4px 0 8px;
+}
+
+/* ===== PREVIEW ===== */
+.preview-box{
+  background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;
+  padding:14px;font-size:12px;line-height:1.7;
+  white-space:pre-wrap;color:#475569;
+  font-family:'Courier New',monospace;
+  max-height:220px;overflow-y:auto;
+}
+
+/* ===== IMAGE PLACEHOLDER ===== */
+.img-placeholder{
+  background:#f0f4ff;border:2px dashed #bfdbfe;border-radius:14px;
+  padding:36px 20px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  color:#93c5fd;
+}
+.img-placeholder .ip-icon{font-size:40px}
+.img-placeholder p{font-size:14px;color:#6b7280;font-weight:500}
+
+/* ===== MONTH TABS ===== */
+.month-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.month-tabs::-webkit-scrollbar{display:none}
+.month-chip{
+  flex-shrink:0;padding:7px 14px;border-radius:20px;
+  border:1.5px solid #e2e8f0;background:#fff;
+  color:#475569;font-size:13px;font-weight:600;font-family:inherit;
+  cursor:pointer;transition:all .15s;
+}
+.month-chip.active{background:#1a56db;color:#fff;border-color:#1a56db}
+
+/* ===== RESENAS TOTAL ===== */
+.total-resenas{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;background:#f0f4ff;border-top:1px solid #e2e8f0;
+}
+.tr-label{font-size:13px;font-weight:700;color:#1e40af}
+.tr-value{font-size:24px;font-weight:800;color:#1a56db}
+
+/* ===== RESPONSIVE (big screens) ===== */
+@media(min-width:481px){
+  body{background:#e5e7eb}
+  #app{border-radius:0;box-shadow:0 0 60px rgba(0,0,0,.15)}
+  .fab{right:calc(50% - 480px/2 + 18px)}
+  .bottom-nav{border-radius:0}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== TOPBAR ===== -->
+  <div class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="topbar-title" id="topbar-title">📋 Semana 1</div>
+        <div class="topbar-sub" id="topbar-sub">Registro semanal</div>
+      </div>
+      <div class="topbar-badge" id="topbar-badge" style="display:none"></div>
+    </div>
+
+    <!-- Week chips (only on semana panel) -->
+    <div class="week-strip" id="week-strip">
+      <button class="week-chip active" onclick="setSemana(1,this)">Semana 1</button>
+      <button class="week-chip" onclick="setSemana(2,this)">Semana 2</button>
+      <button class="week-chip" onclick="setSemana(3,this)">Semana 3</button>
+      <button class="week-chip" onclick="setSemana(4,this)">Semana 4</button>
+    </div>
+  </div>
+
+  <!-- ===== SCROLL AREA ===== -->
+  <div class="scroll-area" id="scroll-area">
+
+    <!-- ================ PANEL: Semana ================ -->
+    <div class="panel active" id="panel-semana" style="padding-top:12px">
+
+      <!-- Stats strip -->
+      <div class="stat-strip" id="stat-strip" style="display:none">
+        <div class="stat-item">
+          <div class="sv" id="st-total">0</div>
+          <div class="sl">Total</div>
+        </div>
+        <div class="stat-item c">
+          <div class="sv" id="st-done">0</div>
+          <div class="sl">Listas</div>
+        </div>
+        <div class="stat-item p">
+          <div class="sv" id="st-prog">0</div>
+          <div class="sl">En curso</div>
+        </div>
+        <div class="stat-item w">
+          <div class="sv" id="st-pend">0</div>
+          <div class="sl">Pend.</div>
+        </div>
+      </div>
+
+      <!-- Activity list -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <span class="icon">📝</span>
+            <span id="card-list-title">Actividades</span>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0 16px" id="act-list">
+          <div class="empty">
+            <div class="e-icon">📋</div>
+            <div class="e-text">Nada cargado aún</div>
+            <div class="e-sub">Tocá + para agregar una actividad</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================ PANEL: Tareas ================ -->
+    <div class="panel" id="panel-tareas">
+      <!-- Progress -->
+      <div class="card">
+        <div class="card-body">
+          <div class="progress-label">
+            <span>Progreso del mes</span>
+            <span id="prog-label">0/0</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-fill" id="prog-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter chips -->
+      <div style="display:flex;gap:8px;padding:0 2px">
+        <button class="month-chip active" onclick="filtrarTareas('todas',this)">Todas</button>
+        <button class="month-chip" onclick="filtrarTareas('pendiente',this)">Pendientes</button>
+        <button class="month-chip" onclick="filtrarTareas('lista',this)">Completadas</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <span class="icon">✅</span>
+            <span>Tareas</span>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0 16px" id="task-list"></div>
+      </div>
+    </div>
+
+    <!-- ================ PANEL: Imagen ================ -->
+    <div class="panel" id="panel-imagen">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title"><span class="icon">⚙️</span><span>Configurar imagen</span></div>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:0">
+          <div class="field">
+            <label>Semana</label>
+            <select id="img-sem">
+              <option value="1">Semana 1</option>
+              <option value="2">Semana 2</option>
+              <option value="3">Semana 3</option>
+              <option value="4">Semana 4</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Título</label>
+            <input type="text" id="img-titulo" value="Reporte Semanal de Gestión"/>
+          </div>
+          <div class="field">
+            <label>Tu nombre</label>
+            <input type="text" id="img-gerente" placeholder="Ej: Martín García"/>
+          </div>
+          <div class="field" style="margin-bottom:14px">
+            <label>Mensaje adicional (opcional)</label>
+            <textarea id="img-msg" placeholder="Resumen ejecutivo breve..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="generarImagen()">🖼️ Generar imagen resumen</button>
+        </div>
+      </div>
+
+      <div class="card" id="img-result" style="display:none">
+        <div class="card-header">
+          <div class="card-header-title"><span class="icon">👁</span><span>Vista previa</span></div>
+        </div>
+        <div class="card-body">
+          <canvas id="report-canvas" width="720" height="560"></canvas>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn btn-success" style="flex:1" onclick="descargarImg()">⬇️ Descargar</button>
+            <button class="btn btn-ghost" style="flex:1" onclick="compartirImg()">📤 Compartir</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="img-placeholder-wrap">
+        <div class="img-placeholder">
+          <div class="ip-icon">🖼️</div>
+          <p>La imagen aparece aquí después de generarla</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================ PANEL: Reseñas ================ -->
+    <div class="panel" id="panel-resenas">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title"><span class="icon">🏢</span><span>Departamentos</span></div>
+        </div>
+        <div class="review-grid" id="grid-deptos"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title"><span class="icon">🏡</span><span>Cabañas</span></div>
+        </div>
+        <div class="review-grid" id="grid-cabanas"></div>
+        <div class="total-resenas">
+          <span class="tr-label">⭐ Total reseñas del mes</span>
+          <span class="tr-value" id="rs-total">0</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="guardarResenas()">💾 Guardar reseñas</button>
+    </div>
+
+    <!-- ================ PANEL: Reporte ================ -->
+    <div class="panel" id="panel-reporte">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title"><span class="icon">👤</span><span>Datos del reporte</span></div>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:0">
+          <div class="field">
+            <label>Tu nombre</label>
+            <input type="text" id="rep-nombre" placeholder="Ej: Martín García"/>
+          </div>
+          <div class="field">
+            <label>Mes reportado</label>
+            <input type="text" id="rep-mes" placeholder="Ej: Junio 2025"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title"><span class="icon">📝</span><span>Contenido</span></div>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:0">
+          <div class="field">
+            <label>Conclusiones del mes</label>
+            <textarea id="rep-conclusiones" placeholder="Logros, observaciones, áreas de mejora..."></textarea>
+          </div>
+          <div class="field">
+            <label>Objetivos próximo mes</label>
+            <textarea id="rep-objetivos" placeholder="Metas planificadas..."></textarea>
+          </div>
+          <div class="field" style="margin-bottom:14px">
+            <label>Incidencias o novedades</label>
+            <textarea id="rep-incidencias" placeholder="Problemas detectados, acciones tomadas..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="preview-card" style="display:none">
+        <div class="card-header">
+          <div class="card-header-title"><span class="icon">👁</span><span>Previsualización</span></div>
+        </div>
+        <div class="card-body">
+          <div class="preview-box" id="preview-box"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-outline" onclick="previsualizarReporte()">👁 Previsualizar</button>
+        <button class="btn btn-success" id="btn-word" onclick="generarWord()">📄 Generar Word</button>
+      </div>
+
+      <p style="font-size:12px;color:#94a3b8;text-align:center;padding:0 8px">
+        El Word incluye actividades de las 4 semanas, tareas, reseñas por unidad y tus observaciones.
+      </p>
+    </div>
+
+  </div><!-- end scroll-area -->
+
+  <!-- ===== FAB ===== -->
+  <button class="fab" id="fab" onclick="openSheet()">+</button>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" id="nav-semana" onclick="showPanel('semana')">
+      <span class="nav-icon">📅</span>
+      <span>Semana</span>
+    </button>
+    <button class="nav-tab" id="nav-tareas" onclick="showPanel('tareas')">
+      <span class="nav-icon">✅</span>
+      <span>Tareas</span>
+      <span class="nav-dot" id="dot-tareas"></span>
+    </button>
+    <button class="nav-tab" id="nav-imagen" onclick="showPanel('imagen')">
+      <span class="nav-icon">🖼️</span>
+      <span>Imagen</span>
+    </button>
+    <button class="nav-tab" id="nav-resenas" onclick="showPanel('resenas')">
+      <span class="nav-icon">⭐</span>
+      <span>Reseñas</span>
+    </button>
+    <button class="nav-tab" id="nav-reporte" onclick="showPanel('reporte')">
+      <span class="nav-icon">📄</span>
+      <span>Reporte</span>
+    </button>
+  </nav>
+</div><!-- end app -->
+
+<!-- ===== SHEET: Nueva actividad ===== -->
+<div class="sheet-overlay" id="sheet-act" onclick="sheetOverlayClick(event,'sheet-act')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Nueva actividad</span>
+      <button class="btn-icon" onclick="closeSheet('sheet-act')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label>¿Qué hiciste?</label>
+        <input type="text" id="a-titulo" placeholder="Ej: Revisión de habitaciones"/>
+      </div>
+      <div class="field">
+        <label>Categoría</label>
+        <select id="a-cat">
+          <option>Gestión operativa</option>
+          <option>Mantenimiento</option>
+          <option>Atención al cliente</option>
+          <option>Coordinación de personal</option>
+          <option>Administrativo</option>
+          <option>Limpieza y orden</option>
+          <option>Comunicaciones</option>
+          <option>Otro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <select id="a-estado">
+          <option value="completado">✅ Completado</option>
+          <option value="en-progreso">🔄 En progreso</option>
+          <option value="pendiente">⏳ Pendiente</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Prioridad</label>
+        <select id="a-prio">
+          <option value="alta">🔴 Alta</option>
+          <option value="media" selected>🟡 Media</option>
+          <option value="baja">🟢 Baja</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Observaciones (opcional)</label>
+        <textarea id="a-obs" placeholder="Detalles, novedades, resultados..."></textarea>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeSheet('sheet-act')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:2" onclick="agregarActividad()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SHEET: Nueva tarea ===== -->
+<div class="sheet-overlay" id="sheet-tarea" onclick="sheetOverlayClick(event,'sheet-tarea')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Nueva tarea</span>
+      <button class="btn-icon" onclick="closeSheet('sheet-tarea')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label>¿Qué hay que hacer?</label>
+        <input type="text" id="t-desc" placeholder="Descripción de la tarea"/>
+      </div>
+      <div class="field">
+        <label>Prioridad</label>
+        <select id="t-prio">
+          <option value="alta">🔴 Alta</option>
+          <option value="media" selected>🟡 Media</option>
+          <option value="baja">🟢 Baja</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Semana</label>
+        <select id="t-sem">
+          <option>Semana 1</option>
+          <option>Semana 2</option>
+          <option>Semana 3</option>
+          <option>Semana 4</option>
+          <option>General</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Notas (opcional)</label>
+        <textarea id="t-notas" placeholder="Contexto, responsable..."></textarea>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeSheet('sheet-tarea')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:2" onclick="agregarTarea()">Agregar tarea</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast"></div>
+
+<!-- ===== SCRIPT ===== -->
+<script>
+// ========== STATE ==========
+const DEPTOS  = ['Depto 504','Depto 1101','Depto 302','Depto 6D'];
+const CABANAS = ['Cabaña Antonella','Cabaña Victoria'];
+const ALL_LOC = [...DEPTOS,...CABANAS];
+
+let S = {
+  semana: 1,
+  filtroTareas: 'todas',
+  actividades: {1:[],2:[],3:[],4:[]},
+  tareas: [],
+  resenas: {},
+  gerente: '',
+};
+
+let currentPanel = 'semana';
+let toastTimer;
+
+function load(){
+  try{
+    const r = localStorage.getItem('gerencial2');
+    if(r) S = Object.assign(S, JSON.parse(r));
+    // ensure all weeks exist
+    [1,2,3,4].forEach(s=>{ if(!S.actividades[s]) S.actividades[s]=[]; });
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem('gerencial2', JSON.stringify(S)); }catch(e){}
+}
+
+// ========== TOAST ==========
+function toast(msg, type=''){
+  const el = document.getElementById('toast');
+  el.textContent = '';
+  el.className = type;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2600);
+}
+
+// ========== NAVIGATION ==========
+function showPanel(name){
+  // deactivate all
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  currentPanel = name;
+
+  // scroll top
+  document.getElementById('scroll-area').scrollTop = 0;
+
+  // update topbar
+  const titles = {
+    semana: ['📋 Semana '+S.semana, 'Registro semanal'],
+    tareas: ['✅ Tareas','Pendientes y completadas'],
+    imagen: ['🖼️ Imagen resumen','Para enviar a superiores'],
+    resenas:['⭐ Reseñas','Positivas del mes'],
+    reporte:['📄 Reporte mensual','Generá el Word'],
+  };
+  const [title, sub] = titles[name] || ['Gestión Gerencial',''];
+  document.getElementById('topbar-title').textContent = title;
+  document.getElementById('topbar-sub').textContent   = sub;
+
+  // week strip visibility
+  document.getElementById('week-strip').style.display = name==='semana' ? 'flex' : 'none';
+
+  // fab visibility
+  document.getElementById('fab').style.display =
+    (name==='semana'||name==='tareas') ? 'flex' : 'none';
+}
+
+// ========== WEEK ==========
+function setSemana(n, el){
+  S.semana = n;
+  save();
+  document.querySelectorAll('.week-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('topbar-title').textContent = '📋 Semana '+n;
+  renderActividades();
+  updateStats();
+}
+
+// ========== SHEET ==========
+function openSheet(){
+  if(currentPanel==='semana') openSheetById('sheet-act');
+  else if(currentPanel==='tareas') openSheetById('sheet-tarea');
+}
+function openSheetById(id){
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeSheet(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+}
+function sheetOverlayClick(e, id){
+  if(e.target.classList.contains('sheet-overlay')) closeSheet(id);
+}
+
+// ========== ACTIVIDADES ==========
+const CAT_CHIP  = {
+  'Gestión operativa':'chip-blue',
+  'Mantenimiento':'chip-yellow',
+  'Atención al cliente':'chip-green',
+  'Coordinación de personal':'chip-purple',
+  'Administrativo':'chip-gray',
+  'Limpieza y orden':'chip-teal',
+  'Comunicaciones':'chip-blue',
+  'Otro':'chip-gray',
+};
+const ESTADO_EMOJI = {completado:'✅','en-progreso':'🔄',pendiente:'⏳'};
+const PRIO_CHIP    = {alta:'chip-red',media:'chip-yellow',baja:'chip-green'};
+const PRIO_LABEL   = {alta:'Alta',media:'Media',baja:'Baja'};
+const EST_LABEL    = {completado:'Completado','en-progreso':'En progreso',pendiente:'Pendiente'};
+
+function agregarActividad(){
+  const titulo = document.getElementById('a-titulo').value.trim();
+  if(!titulo){ toast('Escribí la actividad primero','error'); return; }
+
+  S.actividades[S.semana].push({
+    id: Date.now(),
+    titulo,
+    cat:    document.getElementById('a-cat').value,
+    estado: document.getElementById('a-estado').value,
+    prio:   document.getElementById('a-prio').value,
+    obs:    document.getElementById('a-obs').value.trim(),
+    fecha:  new Date().toISOString(),
+  });
+
+  // clear
+  ['a-titulo','a-obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('a-estado').value='completado';
+  document.getElementById('a-prio').value='media';
+
+  closeSheet('sheet-act');
+  save();
+  renderActividades();
+  updateStats();
+  toast('Actividad agregada ✓','success');
+}
+
+function eliminarActividad(id){
+  S.actividades[S.semana] = S.actividades[S.semana].filter(a=>a.id!==id);
+  save();
+  renderActividades();
+  updateStats();
+}
+
+function renderActividades(){
+  const lista = S.actividades[S.semana]||[];
+  const el    = document.getElementById('act-list');
+  document.getElementById('card-list-title').textContent =
+    `Actividades (${lista.length})`;
+
+  if(!lista.length){
+    document.getElementById('stat-strip').style.display='none';
+    el.innerHTML=`<div class="empty">
+      <div class="e-icon">📋</div>
+      <div class="e-text">Sin actividades esta semana</div>
+      <div class="e-sub">Tocá el + para agregar</div>
+    </div>`;
+    return;
+  }
+
+  document.getElementById('stat-strip').style.display='grid';
+
+  el.innerHTML = lista.map(a=>`
+    <div class="act-item">
+      <div class="act-icon ${a.estado}">${ESTADO_EMOJI[a.estado]||'📌'}</div>
+      <div class="act-body">
+        <div class="act-title">${esc(a.titulo)}</div>
+        ${a.obs?`<div class="act-obs">${esc(a.obs)}</div>`:''}
+        <div class="act-chips">
+          <span class="chip ${CAT_CHIP[a.cat]||'chip-gray'}">${esc(a.cat)}</span>
+          <span class="chip ${PRIO_CHIP[a.prio]}">${PRIO_LABEL[a.prio]}</span>
+          <span class="chip chip-gray">${EST_LABEL[a.estado]}</span>
+        </div>
+      </div>
+      <button class="btn-icon danger" onclick="eliminarActividad(${a.id})" style="flex-shrink:0">🗑</button>
+    </div>
+  `).join('');
+}
+
+function updateStats(){
+  const lista = S.actividades[S.semana]||[];
+  const total = lista.length;
+  const done  = lista.filter(a=>a.estado==='completado').length;
+  const prog  = lista.filter(a=>a.estado==='en-progreso').length;
+  const pend  = lista.filter(a=>a.estado==='pendiente').length;
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-done').textContent  = done;
+  document.getElementById('st-prog').textContent  = prog;
+  document.getElementById('st-pend').textContent  = pend;
+}
+
+// ========== TAREAS ==========
+function agregarTarea(){
+  const desc = document.getElementById('t-desc').value.trim();
+  if(!desc){ toast('Escribí la tarea','error'); return; }
+
+  S.tareas.push({
+    id: Date.now(),
+    desc,
+    prio:  document.getElementById('t-prio').value,
+    sem:   document.getElementById('t-sem').value,
+    notas: document.getElementById('t-notas').value.trim(),
+    hecha: false,
+    fecha: new Date().toISOString(),
+  });
+
+  ['t-desc','t-notas'].forEach(id=>document.getElementById(id).value='');
+  closeSheet('sheet-tarea');
+  save();
+  renderTareas();
+  updateDotTareas();
+  toast('Tarea agregada ✓','success');
+}
+
+function toggleTarea(id){
+  const t = S.tareas.find(t=>t.id===id);
+  if(!t) return;
+  t.hecha = !t.hecha;
+  t.fechaHecha = t.hecha ? new Date().toISOString() : null;
+  save();
+  renderTareas();
+  updateDotTareas();
+}
+
+function eliminarTarea(id){
+  S.tareas = S.tareas.filter(t=>t.id!==id);
+  save();
+  renderTareas();
+  updateDotTareas();
+}
+
+function filtrarTareas(f, el){
+  S.filtroTareas = f;
+  document.querySelectorAll('#panel-tareas .month-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderTareas();
+}
+
+function renderTareas(){
+  let lista = [...S.tareas];
+  if(S.filtroTareas==='pendiente') lista=lista.filter(t=>!t.hecha);
+  if(S.filtroTareas==='lista')     lista=lista.filter(t=>t.hecha);
+
+  const el = document.getElementById('task-list');
+  const total = S.tareas.length;
+  const done  = S.tareas.filter(t=>t.hecha).length;
+
+  document.getElementById('prog-label').textContent = `${done}/${total}`;
+  document.getElementById('prog-bar').style.width   = total>0 ? `${Math.round(done/total*100)}%` : '0%';
+
+  if(!lista.length){
+    const msgs={todas:'No hay tareas aún',pendiente:'¡Sin pendientes, genial!',lista:'Nada completado todavía'};
+    el.innerHTML=`<div class="empty">
+      <div class="e-icon">✅</div>
+      <div class="e-text">${msgs[S.filtroTareas]||'No hay tareas'}</div>
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = lista.map(t=>`
+    <div class="task-item ${t.hecha?'done':''}">
+      <div class="task-check ${t.hecha?'checked':''}" onclick="toggleTarea(${t.id})">
+        ${t.hecha?`<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l4 4 6-6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`:''}
+      </div>
+      <div class="task-body">
+        <div class="task-name">${esc(t.desc)}</div>
+        ${t.notas?`<div class="task-notes">${esc(t.notas)}</div>`:''}
+        <div class="task-meta">
+          <span class="chip ${PRIO_CHIP[t.prio]}">${PRIO_LABEL[t.prio]}</span>
+          <span class="chip chip-gray">${esc(t.sem)}</span>
+          ${t.hecha?`<span class="chip chip-green">✓ Lista</span>`:''}
+        </div>
+      </div>
+      <button class="btn-icon danger" onclick="eliminarTarea(${t.id})">🗑</button>
+    </div>
+  `).join('');
+}
+
+function updateDotTareas(){
+  const pend = S.tareas.filter(t=>!t.hecha).length;
+  document.getElementById('dot-tareas').classList.toggle('show', pend>0);
+}
+
+// ========== RESEÑAS ==========
+function buildReviewGrid(){
+  document.getElementById('grid-deptos').innerHTML  = DEPTOS.map(reviewCard).join('');
+  document.getElementById('grid-cabanas').innerHTML = CABANAS.map(reviewCard).join('');
+  loadResenas();
+}
+
+function reviewCard(loc){
+  const key = loc.replace(/\s/g,'_');
+  return `<div class="review-unit">
+    <div class="ru-name">${esc(loc)}</div>
+    <input type="number" min="0" max="999" id="res_${key}"
+      value="${S.resenas[key]||0}" oninput="calcTotalResenas()"/>
+    <div class="ru-stars">★★★★★</div>
+  </div>`;
+}
+
+function loadResenas(){
+  ALL_LOC.forEach(loc=>{
+    const key=loc.replace(/\s/g,'_');
+    const el=document.getElementById('res_'+key);
+    if(el) el.value = S.resenas[key]||0;
+  });
+  calcTotalResenas();
+}
+
+function calcTotalResenas(){
+  let total=0;
+  ALL_LOC.forEach(loc=>{
+    const el=document.getElementById('res_'+loc.replace(/\s/g,'_'));
+    if(el) total+=parseInt(el.value)||0;
+  });
+  document.getElementById('rs-total').textContent = total;
+}
+
+function guardarResenas(){
+  ALL_LOC.forEach(loc=>{
+    const key=loc.replace(/\s/g,'_');
+    const el=document.getElementById('res_'+key);
+    if(el) S.resenas[key]=parseInt(el.value)||0;
+  });
+  save();
+  toast('Reseñas guardadas ✓','success');
+}
+
+// ========== IMAGEN ==========
+function generarImagen(){
+  const semana  = parseInt(document.getElementById('img-sem').value);
+  const titulo  = document.getElementById('img-titulo').value.trim()||'Reporte Semanal';
+  const gerente = document.getElementById('img-gerente').value.trim();
+  const msg     = document.getElementById('img-msg').value.trim();
+  const acts    = S.actividades[semana]||[];
+
+  const canvas = document.getElementById('report-canvas');
+  const W=720,H=560;
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+
+  // BG
+  ctx.fillStyle='#0f1c3f'; ctx.fillRect(0,0,W,H);
+
+  // Header band
+  ctx.fillStyle='#1a56db'; ctx.fillRect(0,0,W,88);
+  ctx.fillStyle='#22d3ee'; ctx.fillRect(0,88,W,4);
+
+  // Title
+  ctx.fillStyle='#fff'; ctx.font='bold 22px Arial';
+  ctx.fillText(titulo,28,38);
+  ctx.font='13px Arial'; ctx.fillStyle='rgba(255,255,255,.65)';
+  const now=new Date();
+  ctx.fillText(`Semana ${semana}  •  ${now.toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'})}`,28,58);
+  if(gerente) ctx.fillText(`Gerente: ${gerente}`,28,76);
+
+  // Stats
+  const comp=acts.filter(a=>a.estado==='completado').length;
+  const prog=acts.filter(a=>a.estado==='en-progreso').length;
+  const pend=acts.filter(a=>a.estado==='pendiente').length;
+  const sts=[
+    {l:'Total',v:acts.length,c:'#93c5fd'},
+    {l:'Completadas',v:comp,c:'#86efac'},
+    {l:'En progreso',v:prog,c:'#93c5fd'},
+    {l:'Pendientes',v:pend,c:'#fde68a'},
+  ];
+  const cardW=156,cardH=60,gap=12;
+  const totalW=sts.length*(cardW+gap)-gap;
+  let cx=(W-totalW)/2;
+  sts.forEach(s=>{
+    ctx.fillStyle='rgba(255,255,255,.07)';
+    rrect(ctx,cx,102,cardW,cardH,8); ctx.fill();
+    ctx.fillStyle=s.c; ctx.font='bold 26px Arial';
+    ctx.fillText(s.v,cx+14,138);
+    ctx.font='11px Arial'; ctx.fillStyle='rgba(255,255,255,.5)';
+    ctx.fillText(s.l,cx+14,153);
+    cx+=cardW+gap;
+  });
+
+  // Activities header
+  ctx.fillStyle='rgba(255,255,255,.55)'; ctx.font='bold 11px Arial';
+  ctx.fillText('ACTIVIDADES',28,186);
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(28,192); ctx.lineTo(W-28,192); ctx.stroke();
+
+  // Activity rows
+  let y=202;
+  const maxRows=msg?7:9;
+  const estIcon={completado:'✓','en-progreso':'↻',pendiente:'…'};
+  const estColor={completado:'#86efac','en-progreso':'#93c5fd',pendiente:'#fde68a'};
+  const prioColor={alta:'#fca5a5',media:'#fde68a',baja:'#86efac'};
+
+  if(!acts.length){
+    ctx.fillStyle='rgba(255,255,255,.3)'; ctx.font='italic 13px Arial';
+    ctx.fillText('Sin actividades esta semana',28,y+16);
+    y+=30;
+  } else {
+    acts.slice(0,maxRows).forEach(a=>{
+      if(y>H-90) return;
+      const rh=a.obs?50:36;
+      ctx.fillStyle='rgba(255,255,255,.05)';
+      rrect(ctx,28,y,W-56,rh,6); ctx.fill();
+      ctx.fillStyle=estColor[a.estado]||'#93c5fd';
+      ctx.font='bold 13px Arial';
+      ctx.fillText(estIcon[a.estado]||'·',42,y+22);
+      ctx.fillStyle='#e2e8f0'; ctx.font='13px Arial';
+      ctx.fillText(trunc(a.titulo,44),60,y+22);
+      ctx.fillStyle='#6ee7b7'; ctx.font='10px Arial';
+      ctx.fillText(trunc(a.cat,18),500,y+22);
+      ctx.fillStyle=prioColor[a.prio]||'#93c5fd';
+      ctx.textAlign='right';
+      ctx.fillText((a.prio||'').toUpperCase(),W-38,y+22);
+      ctx.textAlign='left';
+      if(a.obs){
+        ctx.fillStyle='rgba(255,255,255,.4)'; ctx.font='11px Arial';
+        ctx.fillText('↳ '+trunc(a.obs,58),60,y+40);
+      }
+      y+=rh+5;
+    });
+    if(acts.length>maxRows){
+      ctx.fillStyle='rgba(255,255,255,.3)'; ctx.font='italic 11px Arial';
+      ctx.fillText(`+ ${acts.length-maxRows} más…`,28,y+14);
+    }
+  }
+
+  // Message box
+  if(msg){
+    ctx.fillStyle='rgba(26,86,219,.4)';
+    rrect(ctx,28,H-76,W-56,50,8); ctx.fill();
+    ctx.fillStyle='#bfdbfe'; ctx.font='12px Arial';
+    ctx.fillText('📝 '+trunc(msg,90),42,H-48);
+    if(msg.length>90){
+      ctx.fillStyle='rgba(255,255,255,.4)';
+      ctx.fillText(trunc(msg.slice(90),80),42,H-30);
+    }
+  }
+
+  // Footer
+  ctx.fillStyle='#1a56db'; ctx.fillRect(0,H-24,W,24);
+  ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font='10px Arial';
+  ctx.fillText('Sistema de Gestión Gerencial',28,H-8);
+  ctx.textAlign='right';
+  ctx.fillText(now.toLocaleString('es-AR'),W-16,H-8);
+  ctx.textAlign='left';
+
+  document.getElementById('img-placeholder-wrap').style.display='none';
+  document.getElementById('img-result').style.display='block';
+  toast('Imagen generada ✓','success');
+}
+
+function rrect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+function trunc(t,n){ return t&&t.length>n?t.slice(0,n)+'…':t||''; }
+
+function descargarImg(){
+  const canvas=document.getElementById('report-canvas');
+  const a=document.createElement('a');
+  a.download=`reporte_semana_${document.getElementById('img-sem').value}.png`;
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+  toast('Imagen descargada ✓','success');
+}
+
+async function compartirImg(){
+  const canvas=document.getElementById('report-canvas');
+  try{
+    canvas.toBlob(async blob=>{
+      const file=new File([blob],'reporte.png',{type:'image/png'});
+      if(navigator.share&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'Reporte Semanal'});
+      } else {
+        await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+        toast('Imagen copiada al portapapeles ✓','success');
+      }
+    });
+  }catch(e){ toast('Usá "Descargar" en su lugar','error'); }
+}
+
+// ========== REPORTE WORD ==========
+const DOCX_CDN='https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js';
+
+async function loadDocx(){
+  return new Promise((res,rej)=>{
+    if(window.docx){res(window.docx);return;}
+    const s=document.createElement('script');
+    s.src=DOCX_CDN;
+    s.onload=()=>res(window.docx);
+    s.onerror=()=>rej(new Error('No se pudo cargar docx'));
+    document.head.appendChild(s);
+  });
+}
+
+function previsualizarReporte(){
+  const nombre=document.getElementById('rep-nombre').value.trim()||'[Gerente]';
+  const mes=document.getElementById('rep-mes').value.trim()||'[Mes]';
+  const allActs=[1,2,3,4].flatMap(s=>(S.actividades[s]||[]).map(a=>({...a,sem:s})));
+  const comp=allActs.filter(a=>a.estado==='completado').length;
+  const tareasDone=S.tareas.filter(t=>t.hecha).length;
+  let totalRes=0; ALL_LOC.forEach(l=>{totalRes+=S.resenas[l.replace(/\s/g,'_')]||0;});
+  const pct=allActs.length>0?Math.round(comp/allActs.length*100):0;
+
+  const txt=[
+    `REPORTE MENSUAL — ${mes.toUpperCase()}`,
+    `Gerente: ${nombre}`,``,
+    `ACTIVIDADES`,
+    `  Total: ${allActs.length}  |  Completadas: ${comp} (${pct}%)`,
+    `  En progreso: ${allActs.filter(a=>a.estado==='en-progreso').length}  |  Pendientes: ${allActs.filter(a=>a.estado==='pendiente').length}`,
+    ``,`TAREAS`,
+    `  Total: ${S.tareas.length}  |  Completadas: ${tareasDone}  |  Pendientes: ${S.tareas.length-tareasDone}`,
+    ``,`RESEÑAS POSITIVAS`,
+    ...ALL_LOC.map(l=>`  ${l}: ${S.resenas[l.replace(/\s/g,'_')]||0}`),
+    `  Total: ${totalRes}`,
+    ``,`CONCLUSIONES`,
+    document.getElementById('rep-conclusiones').value.trim()||'  (Sin registrar)',
+  ].join('\n');
+
+  document.getElementById('preview-box').textContent=txt;
+  document.getElementById('preview-card').style.display='block';
+  toast('Previsualización lista');
+}
+
+async function generarWord(){
+  const btn=document.getElementById('btn-word');
+  btn.disabled=true; btn.textContent='⏳ Generando...';
+
+  try{
+    const docx=await loadDocx();
+    const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,
+           HeadingLevel,AlignmentType,BorderStyle,WidthType,ShadingType,
+           VerticalAlign,PageNumber,Header,Footer,PageBreak}=docx;
+
+    const nombre=document.getElementById('rep-nombre').value.trim()||'Sin especificar';
+    const mes=document.getElementById('rep-mes').value.trim()||'Sin especificar';
+    const concl=document.getElementById('rep-conclusiones').value.trim();
+    const obj=document.getElementById('rep-objetivos').value.trim();
+    const inc=document.getElementById('rep-incidencias').value.trim();
+
+    const allActs=[1,2,3,4].flatMap(s=>(S.actividades[s]||[]).map(a=>({...a,sem:s})));
+    const compActs=allActs.filter(a=>a.estado==='completado').length;
+    const tareasDone=S.tareas.filter(t=>t.hecha).length;
+    const tareasPend=S.tareas.filter(t=>!t.hecha).length;
+    let totalRes=0; ALL_LOC.forEach(l=>{totalRes+=S.resenas[l.replace(/\s/g,'_')]||0;});
+    const pct=allActs.length>0?Math.round(compActs/allActs.length*100):0;
+
+    const bd={style:BorderStyle.SINGLE,size:4,color:'E2E6F0'};
+    const cb={top:bd,bottom:bd,left:bd,right:bd};
+
+    const th=(text,w)=>new TableCell({
+      borders:cb,width:{size:w,type:WidthType.DXA},
+      shading:{fill:'1a56db',type:ShadingType.CLEAR},
+      margins:{top:80,bottom:80,left:100,right:100},
+      verticalAlign:VerticalAlign.CENTER,
+      children:[new Paragraph({alignment:AlignmentType.CENTER,
+        children:[new TextRun({text,bold:true,size:18,font:'Arial',color:'FFFFFF'})]})],
+    });
+
+    const tc=(text,w,shade=false,bold=false)=>new TableCell({
+      borders:cb,width:{size:w,type:WidthType.DXA},
+      shading:shade?{fill:'F8FAFC',type:ShadingType.CLEAR}:undefined,
+      margins:{top:60,bottom:60,left:100,right:100},
+      children:[new Paragraph({
+        children:[new TextRun({text:text||'—',size:18,font:'Arial',bold,color:'1e293b'})]})],
+    });
+
+    const h1=(t)=>new Paragraph({heading:HeadingLevel.HEADING_1,
+      children:[new TextRun({text:t,bold:true,size:32,font:'Arial',color:'1a56db'})],
+      spacing:{before:360,after:180}});
+
+    const h2=(t)=>new Paragraph({heading:HeadingLevel.HEADING_2,
+      children:[new TextRun({text:t,bold:true,size:26,font:'Arial',color:'0f172a'})],
+      spacing:{before:240,after:120}});
+
+    const p=(text,opts={})=>new Paragraph({
+      children:[new TextRun({text,font:'Arial',size:22,color:'1e293b',...opts})],
+      spacing:{after:100}});
+
+    const ep=()=>new Paragraph({children:[new TextRun('')],spacing:{after:120}});
+    const pb=()=>new Paragraph({children:[new PageBreak()],spacing:{after:0}});
+
+    const children=[
+      // Cover
+      ep(),ep(),ep(),
+      new Paragraph({alignment:AlignmentType.CENTER,children:[
+        new TextRun({text:'REPORTE MENSUAL DE GESTIÓN',bold:true,size:48,font:'Arial',color:'1a56db'})],
+        spacing:{after:200}}),
+      new Paragraph({alignment:AlignmentType.CENTER,children:[
+        new TextRun({text:mes,bold:true,size:36,font:'Arial',color:'0f172a'})],
+        spacing:{after:400}}),
+      new Paragraph({alignment:AlignmentType.CENTER,children:[
+        new TextRun({text:`Gerente: ${nombre}`,size:26,font:'Arial',color:'475569'})],
+        spacing:{after:120}}),
+      new Paragraph({alignment:AlignmentType.CENTER,children:[
+        new TextRun({text:`Generado: ${new Date().toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'})}`,
+          size:20,font:'Arial',color:'94a3b8',italics:true})],
+        spacing:{after:120}}),
+
+      pb(),
+
+      // 1. Resumen ejecutivo
+      h1('1. Resumen ejecutivo'),
+      new Table({width:{size:9360,type:WidthType.DXA},columnWidths:[3000,1620,3000,1740],
+        rows:[
+          new TableRow({children:[th('Indicador',3000),th('Valor',1620),th('Indicador',3000),th('Valor',1740)]}),
+          new TableRow({children:[tc('Total actividades',3000,true,true),tc(String(allActs.length),1620),tc('Total tareas',3000,true,true),tc(String(S.tareas.length),1740)]}),
+          new TableRow({children:[tc('Actividades completadas',3000,false,true),tc(`${compActs} (${pct}%)`,1620),tc('Tareas completadas',3000,false,true),tc(String(tareasDone),1740)]}),
+          new TableRow({children:[tc('En progreso',3000,true),tc(String(allActs.filter(a=>a.estado==='en-progreso').length),1620),tc('Tareas pendientes',3000,true),tc(String(tareasPend),1740)]}),
+          new TableRow({children:[tc('Pendientes',3000,false),tc(String(allActs.filter(a=>a.estado==='pendiente').length),1620),tc('Reseñas positivas totales',3000,false,true),tc(String(totalRes),1740)]}),
+        ]}),
+      ep(),
+      ...(concl?[h2('Conclusiones'),p(concl),ep()]:[p('Sin conclusiones registradas.',{italics:true,color:'94a3b8'}),ep()]),
+      pb(),
+
+      // 2. Actividades
+      h1('2. Actividades por semana'),
+      ...[1,2,3,4].flatMap(sem=>{
+        const acts=S.actividades[sem]||[];
+        const rows=[new TableRow({children:[th('Actividad',2800),th('Categoría',1800),th('Estado',1400),th('Prioridad',1000),th('Observaciones',2360)]})];
+        if(!acts.length){
+          rows.push(new TableRow({children:[new TableCell({borders:cb,columnSpan:5,
+            width:{size:9360,type:WidthType.DXA},margins:{top:80,bottom:80,left:100,right:100},
+            children:[new Paragraph({alignment:AlignmentType.CENTER,children:[
+              new TextRun({text:'Sin actividades registradas',italics:true,size:18,font:'Arial',color:'94a3b8'})]})],
+          })]}));
+        } else {
+          acts.forEach((a,i)=>{rows.push(new TableRow({children:[
+            tc(a.titulo,2800,i%2===0),
+            tc(a.cat,1800,i%2===0),
+            tc({completado:'Completado','en-progreso':'En progreso',pendiente:'Pendiente'}[a.estado]||a.estado,1400,i%2===0),
+            tc({alta:'Alta',media:'Media',baja:'Baja'}[a.prio]||a.prio,1000,i%2===0),
+            tc(a.obs||'—',2360,i%2===0),
+          ]})});});
+        }
+        return [h2(`Semana ${sem}`),new Table({width:{size:9360,type:WidthType.DXA},columnWidths:[2800,1800,1400,1000,2360],rows}),ep()];
+      }),
+      pb(),
+
+      // 3. Tareas
+      h1('3. Gestión de tareas'),
+      new Table({width:{size:9360,type:WidthType.DXA},columnWidths:[3200,1400,1200,1600,1960],
+        rows:[
+          new TableRow({children:[th('Tarea',3200),th('Prioridad',1400),th('Semana',1200),th('Estado',1600),th('Notas',1960)]}),
+          ...(S.tareas.length===0?[new TableRow({children:[new TableCell({borders:cb,columnSpan:5,
+            width:{size:9360,type:WidthType.DXA},margins:{top:80,bottom:80,left:100,right:100},
+            children:[new Paragraph({alignment:AlignmentType.CENTER,children:[
+              new TextRun({text:'Sin tareas registradas',italics:true,size:18,font:'Arial',color:'94a3b8'})]})],
+          })]})]
+          :S.tareas.map((t,i)=>new TableRow({children:[
+            tc(t.desc,3200,i%2===0),
+            tc({alta:'Alta',media:'Media',baja:'Baja'}[t.prio]||t.prio,1400,i%2===0),
+            tc(t.sem,1200,i%2===0),
+            tc(t.hecha?'✓ Completada':'⏳ Pendiente',1600,i%2===0,t.hecha),
+            tc(t.notas||'—',1960,i%2===0),
+          ]}))),
+        ]}),
+      ep(),pb(),
+
+      // 4. Reseñas
+      h1('4. Reseñas positivas del mes'),
+      h2('4.1 Departamentos'),
+      new Table({width:{size:9360,type:WidthType.DXA},columnWidths:[4680,4680],
+        rows:[
+          new TableRow({children:[th('Departamento',4680),th('Reseñas positivas',4680)]}),
+          ...DEPTOS.map((l,i)=>{const k=l.replace(/\s/g,'_');return new TableRow({children:[tc(l,4680,i%2===0,true),tc(String(S.resenas[k]||0),4680,i%2===0)]})}),
+        ]}),
+      ep(),
+      h2('4.2 Cabañas'),
+      new Table({width:{size:9360,type:WidthType.DXA},columnWidths:[4680,4680],
+        rows:[
+          new TableRow({children:[th('Cabaña',4680),th('Reseñas positivas',4680)]}),
+          ...CABANAS.map((l,i)=>{const k=l.replace(/\s/g,'_');return new TableRow({children:[tc(l,4680,i%2===0,true),tc(String(S.resenas[k]||0),4680,i%2===0)]})}),
+          new TableRow({children:[tc('TOTAL',4680,true,true),tc(String(totalRes),4680,true,true)]}),
+        ]}),
+      ep(),pb(),
+
+      // 5. Objetivos e incidencias
+      h1('5. Objetivos y novedades'),
+      h2('Objetivos para el mes siguiente'),
+      p(obj||'Sin objetivos registrados.',obj?{}:{italics:true,color:'94a3b8'}),
+      ep(),
+      ...(inc?[h2('Incidencias y novedades'),p(inc),ep()]:[]),
+
+      // 6. Firma
+      pb(),
+      h1('6. Firma'),
+      ep(),ep(),
+      new Paragraph({children:[],
+        border:{bottom:{style:BorderStyle.SINGLE,size:4,color:'1e293b',space:1}},
+        spacing:{after:80},indent:{left:720,right:3600}}),
+      p(nombre,{color:'475569'}),
+      p('Gerente Operativo',{italics:true,color:'475569'}),
+      p(mes,{color:'475569'}),
+    ];
+
+    const doc=new Document({
+      styles:{
+        paragraphStyles:[
+          {id:'Heading1',name:'Heading 1',basedOn:'Normal',next:'Normal',quickFormat:true,
+            run:{size:32,bold:true,font:'Arial',color:'1a56db'},
+            paragraph:{spacing:{before:360,after:180},outlineLevel:0}},
+          {id:'Heading2',name:'Heading 2',basedOn:'Normal',next:'Normal',quickFormat:true,
+            run:{size:26,bold:true,font:'Arial',color:'0f172a'},
+            paragraph:{spacing:{before:240,after:120},outlineLevel:1}},
+        ],
+      },
+      sections:[{
+        properties:{page:{size:{width:12240,height:15840},
+          margin:{top:1440,right:1440,bottom:1440,left:1440}}},
+        headers:{default:new Header({children:[
+          new Paragraph({border:{bottom:{style:BorderStyle.SINGLE,size:4,color:'1a56db',space:1}},
+            children:[new TextRun({text:`Reporte Mensual — ${mes}  |  ${nombre}`,size:18,font:'Arial',color:'64748b'})],
+            spacing:{after:80}}),
+        ]})},
+        footers:{default:new Footer({children:[
+          new Paragraph({alignment:AlignmentType.CENTER,
+            border:{top:{style:BorderStyle.SINGLE,size:4,color:'e2e8f0',space:1}},
+            spacing:{before:80},
+            children:[
+              new TextRun({text:'Sistema de Gestión Gerencial  •  Página ',size:18,font:'Arial',color:'94a3b8'}),
+              new TextRun({children:[PageNumber.CURRENT],size:18,font:'Arial',color:'94a3b8'}),
+              new TextRun({text:' de ',size:18,font:'Arial',color:'94a3b8'}),
+              new TextRun({children:[PageNumber.TOTAL_PAGES],size:18,font:'Arial',color:'94a3b8'}),
+            ]}),
+        ]})},
+        children,
+      }],
+    });
+
+    const blob=await Packer.toBlob(doc);
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=`Reporte_${mes.replace(/\s/g,'_')}.docx`;
+    a.click(); URL.revokeObjectURL(url);
+    toast('Word descargado ✓','success');
+
+  }catch(err){
+    console.error(err);
+    toast('Error: '+err.message,'error');
+  }finally{
+    btn.disabled=false; btn.textContent='📄 Generar Word';
+  }
+}
+
+// ========== UTILS ==========
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ========== INIT ==========
+function init(){
+  load();
+  buildReviewGrid();
+  renderActividades();
+  updateStats();
+  renderTareas();
+  updateDotTareas();
+
+  // Set month label
+  const now=new Date();
+  const ml=now.toLocaleDateString('es-AR',{month:'long',year:'numeric'});
+  const mesStr=ml.charAt(0).toUpperCase()+ml.slice(1);
+  document.getElementById('rep-mes').value=mesStr;
+
+  showPanel('semana');
+}
+
+init();
+</script>
+</body>
+</html>
